@@ -2,4 +2,6 @@
 <resources>
     <!-- The Shapes canvas colour, so the window matches the screen in light and dark -->
     <color name="canvas">#FAF9F6</color>
+    <!-- The app icon tile -->
+    <color name="ic_launcher_background">#16161A</color>
 </resources>
