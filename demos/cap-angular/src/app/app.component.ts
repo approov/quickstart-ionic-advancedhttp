@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { startRequest, subscribe } from '../shapes/requests.js';
 
 // COMMENT THE LINE BELOW IF USING APPROOV
 import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http/ngx';
@@ -11,7 +12,7 @@ import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http/ngx';
   templateUrl: 'app.component.html',
   styleUrls: ['app.component.scss'],
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   private http: HTTP = new HTTP();
   readonly imageBaseUrl = 'assets/';
   readonly imageExtension = 'png';
@@ -35,6 +36,9 @@ export class AppComponent implements OnInit {
   message = 'Tap Hello to Start...';
   imageUrl = this.getImageUrl('approov');
   isLoading = false;
+  private unsubscribe = () => {};
+
+  constructor(private changes: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     // UNCOMMENT IF USING APPROOV
@@ -42,32 +46,32 @@ export class AppComponent implements OnInit {
 
     // UNCOMMENT IF USING APPROOV SECRETS PROTECTION
     //this.http.approovAddSubstitutionHeader("Api-Key", "");
+
+    this.unsubscribe = subscribe((state: any) => this.show(state));
   }
 
-  async onHelloClick() {
-    this.presentLoadingIndicator();
-    try {
-      const response = await this.http.get(this.HELLO_URL, {}, this.requestHeaders());
-      this.hideLoadingIndicator();
-      this.message = response.data;
-      this.imageUrl = this.getImageUrl('hello');
-    } catch (err) {
-      this.onAPIError(err);
-    }
+  ngOnDestroy(): void {
+    this.unsubscribe();
   }
 
-  async onShapeClick() {
-    this.presentLoadingIndicator();
-    try {
-      const response = await this.http.get(this.SHAPE_URL, {}, this.requestHeaders());
-      this.hideLoadingIndicator();
-      const data = JSON.parse(response.data);
-      this.message = data.status;
-      this.imageUrl = this.getImageUrl(data.shape.toLowerCase());
-    } catch (err) {
-      this.onAPIError(err);
-    }
+  onHelloClick() {
+    startRequest('hello', this.HELLO_URL, this.sendRequest, this.abortRequest);
   }
+
+  onShapeClick() {
+    startRequest('shape', this.SHAPE_URL, this.sendRequest, this.abortRequest);
+  }
+
+  // Sends one GET request. done gets what the plugin passes to its success or
+  // failure callback. Returns the plugin's request ID.
+  sendRequest = (url: string, done: (response: HTTPResponse) => void): string => {
+    return this.http.getSync(url, {}, this.requestHeaders(), done, done);
+  };
+
+  // Stops a request that timed out
+  abortRequest = (requestId: string) => {
+    this.http.abort(requestId).catch(() => {});
+  };
 
   // The headers for both requests. Hello does not need the API key to pass, but
   // the API uses it to count the first step of the quickstart.
@@ -79,24 +83,19 @@ export class AppComponent implements OnInit {
     return `${this.imageBaseUrl}${name}.${this.imageExtension}`;
   }
 
-  private onAPIError(err: HTTPResponse) {
-    this.hideLoadingIndicator();
-    try {
-      const error = JSON.parse(err.error);
-      this.message = `Status Code: ${err.status}, ${error.status}`;
-    } catch {
-      this.message = `Status Code: ${err.status}, ${err.error}`;
+  // Shows the request in flight or the last result
+  private show(state: any) {
+    this.isLoading = state.busy !== null;
+    const outcome = state.outcome;
+    if (state.busy) {
+      this.imageUrl = this.getImageUrl('approov');
+      this.message = 'Fetching Data.....';
+    } else if (outcome) {
+      const images: { [graphic: string]: string } = {hello: 'hello', rejected: 'confused', offline: 'confused', idle: 'approov'};
+      this.imageUrl = this.getImageUrl(images[outcome.graphic] || outcome.graphic);
+      this.message = [outcome.pill, outcome.code, outcome.title, outcome.body, outcome.hint]
+        .filter((part) => part).join(' · ');
     }
-    this.imageUrl = this.getImageUrl('confused');
-  }
-
-  private presentLoadingIndicator() {
-    this.isLoading = true;
-    this.imageUrl = this.getImageUrl('approov');
-    this.message = 'Fetching Data.....';
-  }
-
-  private hideLoadingIndicator() {
-    this.isLoading = false;
+    this.changes.detectChanges();
   }
 }

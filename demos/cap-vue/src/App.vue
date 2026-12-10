@@ -53,6 +53,7 @@ import {
   IonHeader
 } from '@ionic/vue';
 import {defineComponent} from 'vue';
+import { startRequest, subscribe } from './shapes/requests.js';
 
 // COMMENT WHEN USING APPROOV
 import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http';
@@ -85,6 +86,19 @@ function requestHeaders(): { [name: string]: string } {
   return {'Api-Key': API_KEY, 'X-Approov-Quickstart': QUICKSTART_ID};
 }
 
+// Sends one GET request. done gets what the plugin passes to its success or
+// failure callback. Returns the plugin's request ID.
+function sendRequest(url: string, done: (response: HTTPResponse) => void): string {
+  return HTTP.getSync(url, {}, requestHeaders(), done, done);
+}
+
+// Stops a request that timed out
+function abortRequest(requestId: string) {
+  HTTP.abort(requestId).catch(() => undefined);
+}
+
+let unsubscribe: () => void = () => undefined;
+
 export default defineComponent({
   name: 'App',
   components: {
@@ -113,59 +127,41 @@ export default defineComponent({
       //HTTP.approovAddSubstitutionHeader("Api-Key", "");
   },
 
+  mounted() {
+    unsubscribe = subscribe((state: any) => this.show(state));
+  },
+
+  beforeUnmount() {
+    unsubscribe();
+  },
+
   methods: {
-    async onHelloClick() {
-      this.presentLoadingIndicator();
-      try {
-        const response = await HTTP.get(HELLO_URL, {}, requestHeaders());
-        this.hideLoadingIndicator();
-        this.message = response.data;
-        this.imageUrl = this.getImageUrl('hello');
-      } catch (err) {
-        this.onAPIError(err as HTTPResponse);
-      }
+    onHelloClick() {
+      startRequest('hello', HELLO_URL, sendRequest, abortRequest);
     },
 
-    async onShapeClick() {
-      this.presentLoadingIndicator();
-      try {
-        const response = await HTTP.get(SHAPE_URL, {}, requestHeaders());
-        this.hideLoadingIndicator();
-        const data = JSON.parse(response.data);
-        this.message = data.status;
-        this.imageUrl = this.getImageUrl(data.shape.toLowerCase());
-      } catch (err) {
-        this.onAPIError(err as HTTPResponse);
-      }
+    onShapeClick() {
+      startRequest('shape', SHAPE_URL, sendRequest, abortRequest);
     },
 
     getImageUrl(name: string): string {
       return `${imageBaseUrl}${name}.${imageExtension}`;
     },
 
-    presentLoadingIndicator() {
-      this.isLoading = true;
-      this.imageUrl = this.getImageUrl('approov');
-      this.message = 'Fetching Data.....';
-    },
-
-    onAPIError(err: HTTPResponse) {
-      this.hideLoadingIndicator();
-      let message: string;
-      try {
-        const error = JSON.parse(err.error as string);
-        message = `Status Code: ${err.status}, ${error.status}`;
-      } catch {
-        message = `Status Code: ${err.status}, ${err.error}`;
+    // Shows the request in flight or the last result
+    show(state: any) {
+      const outcome = state.outcome;
+      this.isLoading = state.busy !== null;
+      if (state.busy) {
+        this.imageUrl = this.getImageUrl('approov');
+        this.message = 'Fetching Data.....';
+      } else if (outcome) {
+        const images: { [graphic: string]: string } = {hello: 'hello', rejected: 'confused', offline: 'confused', idle: 'approov'};
+        this.imageUrl = this.getImageUrl(images[outcome.graphic] || outcome.graphic);
+        this.message = [outcome.pill, outcome.code, outcome.title, outcome.body, outcome.hint]
+          .filter((part) => part).join(' · ');
       }
-
-      this.message = message;
-      this.imageUrl = this.getImageUrl('confused');
     },
-
-    hideLoadingIndicator() {
-      this.isLoading = false;
-    }
   },
 });
 </script>

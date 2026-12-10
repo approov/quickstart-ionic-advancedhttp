@@ -40,6 +40,7 @@ import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/http";
 //import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/approov-advanced-http";
 
 import React from "react";
+import { startRequest, subscribe } from "./shapes/requests.js";
 
 interface AppState {
   message: string;
@@ -86,34 +87,34 @@ export class App extends Component<any, AppState> {
     };
   }
 
-  async onHelloClick() {
-    this.presentLoadingIndicator();
-    try {
-      const response = await this.http.get(this.HELLO_URL, {}, this.requestHeaders());
-      this.hideLoadingIndicator();
-      this.setState({
-        message: response.data,
-        imageUrl: this.getImageUrl("hello"),
-      });
-    } catch (err: any) {
-      this.onAPIError(err);
-    }
+  private unsubscribe = () => {};
+
+  componentDidMount() {
+    this.unsubscribe = subscribe((state: any) => this.show(state));
   }
 
-  async onShapeClick() {
-    this.presentLoadingIndicator();
-    try {
-      const response = await this.http.get(this.SHAPE_URL, {}, this.requestHeaders());
-      this.hideLoadingIndicator();
-      const data = JSON.parse(response.data);
-      this.setState({
-        message: data.status,
-        imageUrl: this.getImageUrl(data.shape.toLowerCase()),
-      });
-    } catch (err: any) {
-      this.onAPIError(err);
-    }
+  componentWillUnmount() {
+    this.unsubscribe();
   }
+
+  onHelloClick() {
+    startRequest("hello", this.HELLO_URL, this.sendRequest, this.abortRequest);
+  }
+
+  onShapeClick() {
+    startRequest("shape", this.SHAPE_URL, this.sendRequest, this.abortRequest);
+  }
+
+  // Sends one GET request. done gets what the plugin passes to its success or
+  // failure callback. Returns the plugin's request ID.
+  sendRequest = (url: string, done: (response: HTTPResponse) => void): string => {
+    return this.http.getSync(url, {}, this.requestHeaders(), done, done);
+  };
+
+  // Stops a request that timed out
+  abortRequest = (requestId: string) => {
+    this.http.abort(requestId).catch(() => {});
+  };
 
   // The headers for both requests. Hello does not need the API key to pass, but
   // the API uses it to count the first step of the quickstart.
@@ -125,32 +126,20 @@ export class App extends Component<any, AppState> {
     return `${this.imageBaseUrl}${name}.${this.imageExtension}`;
   }
 
-  private onAPIError(err: HTTPResponse) {
-    this.hideLoadingIndicator();
-    let message: string;
-    try {
-      const error = JSON.parse(err.error as string);
-      message = `Status Code: ${err.status}, ${error.status}`;
-    } catch {
-      message = `Status Code: ${err.status}, ${err.error}`;
+  // Shows the request in flight or the last result
+  private show(state: any) {
+    const outcome = state.outcome;
+    if (state.busy) {
+      this.setState({ isLoading: true, imageUrl: this.getImageUrl("approov"), message: "Fetching Data....." });
+    } else if (outcome) {
+      const images: { [graphic: string]: string } = { hello: "hello", rejected: "confused", offline: "confused", idle: "approov" };
+      this.setState({
+        isLoading: false,
+        imageUrl: this.getImageUrl(images[outcome.graphic] || outcome.graphic),
+        message: [outcome.pill, outcome.code, outcome.title, outcome.body, outcome.hint]
+          .filter((part) => part).join(" · "),
+      });
     }
-
-    this.setState({
-      message,
-      imageUrl: this.getImageUrl("confused"),
-    });
-  }
-
-  private presentLoadingIndicator() {
-    this.setState({
-      isLoading: true,
-      imageUrl: this.getImageUrl("approov"),
-      message: "Fetching Data.....",
-    });
-  }
-
-  private hideLoadingIndicator() {
-    this.setState({ isLoading: false });
   }
 
   render() {
