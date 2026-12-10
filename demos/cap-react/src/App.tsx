@@ -58,7 +58,7 @@ export class App extends Component<any, AppState> {
   // CHANGE TO v3 FOR APPROOV WITH API PROTECTION; USE v1 FOR APPROOV WITH SECRETS PROTECTION
   readonly VERSION: string = 'v1'; 
 
-  readonly HELLO_URL = `${this.host}/v1/hello`;
+  readonly HELLO_URL = `${this.host}/hello`;
   readonly SHAPE_URL = `${this.host}/${this.VERSION}/shapes`;
 
   // COMMENT IF USING APPOROV WITH SECRETS PROTECTION
@@ -66,6 +66,9 @@ export class App extends Component<any, AppState> {
 
   // UNCOMMENT IF USING APPOROV WITH SECRETS PROTECTION
   //readonly API_KEY = `shapes_api_key_placeholder`;
+
+  // Sent on every request, so the Shapes API can count each quickstart
+  readonly QUICKSTART_ID = "quickstart-ionic-advancedhttp/cap-react";
 
   constructor(props: any) {
     super(props);
@@ -86,11 +89,10 @@ export class App extends Component<any, AppState> {
   async onHelloClick() {
     this.presentLoadingIndicator();
     try {
-      const response = await this.http.get(this.HELLO_URL, {}, {});
+      const response = await this.http.get(this.HELLO_URL, {}, this.requestHeaders());
       this.hideLoadingIndicator();
-      const data = JSON.parse(response.data);
       this.setState({
-        message: data.text,
+        message: response.data,
         imageUrl: this.getImageUrl("hello"),
       });
     } catch (err: any) {
@@ -101,7 +103,7 @@ export class App extends Component<any, AppState> {
   async onShapeClick() {
     this.presentLoadingIndicator();
     try {
-      const response = await this.http.get(this.SHAPE_URL, {}, {'Api-Key': this.API_KEY});
+      const response = await this.http.get(this.SHAPE_URL, {}, this.requestHeaders());
       this.hideLoadingIndicator();
       const data = JSON.parse(response.data);
       this.setState({
@@ -111,6 +113,12 @@ export class App extends Component<any, AppState> {
     } catch (err: any) {
       this.onAPIError(err);
     }
+  }
+
+  // The headers for both requests. Hello does not need the API key to pass, but
+  // the API uses it to count the first step of the quickstart.
+  requestHeaders(): { [name: string]: string } {
+    return { "Api-Key": this.API_KEY, "X-Approov-Quickstart": this.QUICKSTART_ID };
   }
 
   getImageUrl(name: string): string {

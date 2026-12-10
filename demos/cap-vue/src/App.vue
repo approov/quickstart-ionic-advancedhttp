@@ -67,7 +67,7 @@ const imageExtension = 'png';
 // ChANGE TO v3 FOR APPROOV API PROTECTION; SHOULD BE v1 OTHERWISE
 const VERSION = 'v1' as string;
 
-const HELLO_URL = `${HOST}/v1/hello`;
+const HELLO_URL = `${HOST}/hello`;
 const SHAPE_URL = `${HOST}/${VERSION}/shapes`;
 
 // COMMENT IF USING APPOROV WITH SECRETS PROTECTION
@@ -75,6 +75,15 @@ const API_KEY = `yXClypapWNHIifHUWmBIyPFAm`;
 
 // UNCOMMENT IF USING APPOROV WITH SECRETS PROTECTION
 //const API_KEY = `shapes_api_key_placeholder`;
+
+// Sent on every request, so the Shapes API can count each quickstart
+const QUICKSTART_ID = 'quickstart-ionic-advancedhttp/cap-vue';
+
+// The headers for both requests. Hello does not need the API key to pass, but
+// the API uses it to count the first step of the quickstart.
+function requestHeaders(): { [name: string]: string } {
+  return {'Api-Key': API_KEY, 'X-Approov-Quickstart': QUICKSTART_ID};
+}
 
 export default defineComponent({
   name: 'App',
@@ -108,10 +117,9 @@ export default defineComponent({
     async onHelloClick() {
       this.presentLoadingIndicator();
       try {
-        const response = await HTTP.get(HELLO_URL, {}, {});
+        const response = await HTTP.get(HELLO_URL, {}, requestHeaders());
         this.hideLoadingIndicator();
-        const data = JSON.parse(response.data);
-        this.message = data.text;
+        this.message = response.data;
         this.imageUrl = this.getImageUrl('hello');
       } catch (err) {
         this.onAPIError(err as HTTPResponse);
@@ -121,7 +129,7 @@ export default defineComponent({
     async onShapeClick() {
       this.presentLoadingIndicator();
       try {
-        const response = await HTTP.get(SHAPE_URL, {}, {'Api-Key': API_KEY});
+        const response = await HTTP.get(SHAPE_URL, {}, requestHeaders());
         this.hideLoadingIndicator();
         const data = JSON.parse(response.data);
         this.message = data.status;
