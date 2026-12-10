@@ -4,11 +4,11 @@ This quickstart is written specifically for Android and iOS apps that are implem
 
 ## WHAT YOU WILL NEED
 * Access to a trial or paid Approov account
-* [Android Studio](https://developer.android.com/studio) installed (version Hedgehog 2023.1.1 is used in this guide) if you will build the Android app. See information about [Android Development](https://ionicframework.com/docs/developing/android) for installation instructions. Note that the `ANDROID_HOME` value must be properly defined to allow building.
-* [Xcode](https://developer.apple.com/xcode/) installed (version 15.1 is used in this guide) to build iOS version of application. See information about [iOS Development](https://ionicframework.com/docs/developing/ios) for installation instructions.
-* [Cocoapods](https://cocoapods.org) installed to support iOS building (1.11.3 used in this guide)
-* [NodeJS](https://nodejs.org/en/) v14+ installed in the system
-* [Ionic CLI](https://ionicframework.com/docs/intro/cli) installed in the system (note you may need to use `sudo` when using npm to install the Ionic CLI globally). Version 7.1.6 is used in this guide.
+* [Android Studio](https://developer.android.com/studio) installed (version 2026.2 is used in this guide; the apps use Android Gradle Plugin 8.13, which needs Narwhal 3 Feature Drop 2025.1.3 or later, and JDK 21) if you will build the Android app. See information about [Android Development](https://ionicframework.com/docs/developing/android) for installation instructions. Note that the `ANDROID_HOME` value must be properly defined to allow building.
+* [Xcode](https://developer.apple.com/xcode/) installed (version 27.2 is used in this guide) to build iOS version of application. See information about [iOS Development](https://ionicframework.com/docs/developing/ios) for installation instructions.
+* [Cocoapods](https://cocoapods.org) installed to support iOS building (1.16.2 used in this guide)
+* [NodeJS](https://nodejs.org/en/) v22+ installed in the system (26.13.1 used in this guide)
+* [Ionic CLI](https://ionicframework.com/docs/intro/cli) installed in the system (note you may need to use `sudo` when using npm to install the Ionic CLI globally). Version 7.2.1 is used in this guide.
 * The `approov` command line tool [installed](https://approov.io/docs/latest/approov-installation/) with access to your account
 * An iOS device or simulator if you are using the iOS platform
 * An Android device or emulator if you are using the Android platform
@@ -16,7 +16,7 @@ This quickstart is written specifically for Android and iOS apps that are implem
 
 ## RUNNING THE SHAPES APP WITHOUT APPROOV
 
-A number of different variants of the shapes app are provided, namely `cap-angular`, `cap-react` and `cap-vue`, showing the use of different app flavours. This run through will use `cap-angular`, but it is possible to go through the steps using any of these different variants. Just be aware that the filenames and location of Approov specific commented out code may be different for the other variants.
+A number of different variants of the shapes app are provided, namely `cap-angular`, `cap-react` and `cap-vue`, showing the use of different app flavours. They use Capacitor 8, so they run on iOS 15 or later and Android 7.0 (API level 24) or later. This run through will use `cap-angular`, but it is possible to go through the steps using any of these different variants. Just be aware that the filenames and location of Approov specific commented out code may be different for the other variants.
 
 Firstly, clone this repo and do the following to install dependencies in `cap-angular`:
 
@@ -43,8 +43,6 @@ and then you can run the app on your device or emulator with:
 ionic cap run android
 ```
 
-Note, if you are building `cap-react` and experience an error [`digital envelope routines::unsupported`](https://stackoverflow.com/questions/69692842/error-message-error0308010cdigital-envelope-routinesunsupported) then we suggest you use the `export NODE_OPTIONS=--openssl-legacy-provider` solution suggested.
-
 ### iOS
 
 Firstly you need to prepare the iOS build with:
@@ -61,27 +59,37 @@ ionic cap run ios
 
 Note that if running on a device, you may need to update the project with signing information. You can force Ionic to open the Xcode project by executing `ionic cap build ios`. Note if you are unable to get the app to work on a physical device (as there are some issues with live reload for some Node versions) then please try using a simulator
 
+The iOS `Podfile` of each app sets two compiler flags for the Cordova plugin pods. Xcode 27 rejects the advanced HTTP plugin's direct include of `netinet6/in6.h`, and these flags let it build without changing the plugin.
+
 Note that if you see the message `Error: Invalid checksum received from debugserver` when trying to run on a physical device then this may be because the developer certificate is not trusted on the device. To solve this issue on the device, go to `Settings > General > Profiles or Settings > General > Device Management` on the device, depending on the device type and the iOS version, and trust the developer and allow the apps to be run.
 
 ### Android and iOS
 
-You should see an Approov Shapes app running. This is a plain Ionic app and Approov is not installed as this stage.
+You should see the Shapes app running. This is a plain Ionic app and Approov is not installed at this stage.
 
 <p>
     <img src="readme-images/app-start.png" width="256" title="Home Screen">
 </p>
 
-There are two buttons on the app. Pressing `Hello` will call the `shapes.approov.io` server's unprotected connectivity check endpoint `/v1/hello`, and this should succeed:
+Under the title, the protection meter shows which checks the shapes request faces. It reads them from the endpoint the app calls, so it changes as you follow this guide. At this stage only the API key is checked.
+
+There are two buttons on the app. Pressing `Say hello` will call the `shapes.approov.io` server's unprotected connectivity check endpoint `/hello`, and this should succeed:
 
 <p>
     <img src="readme-images/hello.png" width="256" title="Hello Screen">
 </p>
 
-The `Shape` button requests a random shape from the API key protected `/v1/shapes` endpoint. This should succeed and you should see a successful shapes call with this (or another shape):
+The `Get shape` button requests a random shape from the API key protected `/v1/shapes` endpoint. This should succeed and you should see a successful shapes call with this (or another shape):
 
 <p>
     <img src="readme-images/shape.png" width="256" title="Shape Screen">
 </p>
+
+The card under the shape shows the status code, the server's message and the start of the request ID. When the API rejects a request, the card shows its reason and a "What to check" hint. The copy button copies the full request ID. The app also logs one line per request, for example `Shapes GET /v1/shapes 200 - 7b508a07-4c71-4c1b-b6ae-4b95efb78ec1`. Look for `Shapes GET` in the `logcat` output on Android, or in the Xcode console on iOS. Each request gives up after 15 seconds.
+
+Every request also sends an `X-Approov-Quickstart` header, for example `quickstart-ionic-advancedhttp/cap-angular`, so the Shapes API can count which quickstart called it.
+
+The code that draws the screen is in `src/shapes`, and is the same in each app. The Approov steps of this guide only change `src/app/app.component.ts` (or `src/App.tsx` and `src/App.vue` in the other apps).
 
 This endpoint is protected with an API key that is built into the code, and therefore can be easily extracted from the app. The subsequent steps of this guide show you how to provide better protection, either using an Approov Token or by migrating the API key to become an Approov managed secret.
 
@@ -100,6 +108,8 @@ Next add the Approov capable version of the advanced HTTP plugin and its `@aweso
 npm install @approov/cordova-plugin-advanced-http
 npm install @awesome-cordova-plugins/approov-advanced-http
 ```
+
+This guide was tested with `@approov/cordova-plugin-advanced-http` 3.2.2 and `@awesome-cordova-plugins/approov-advanced-http` 9.7.0. If you use `cap-react`, install version 8.1.0 of the wrapper instead, as the app does for the standard wrapper: `npm install @awesome-cordova-plugins/approov-advanced-http@8.1.0`. Version 9 is an ES module package that the React app's build cannot load.
 
 ## ENSURE THE SHAPES API IS ADDED
 
@@ -131,6 +141,8 @@ You should also change the Shapes endpoint the app is using by changing the mark
 ```Typescript
 readonly VERSION: string = 'v3'; 
 ```
+
+The protection meter now shows two checks: the API key and Approov.
 
 ## ADD YOUR SIGNING CERTIFICATE TO APPROOV
 You should add the signing certificate used to sign apps so that Approov can recognize your app as being official.
@@ -165,13 +177,15 @@ Apps built to run on the iOS simulator are not code signed and thus auto-registr
 
 ## SHAPES APP WITH APPROOV API PROTECTION
 
-Run the app again with either `ionic cap run android` or `ionic cap run ios`. Now press the `Shape` button. You should now see this (or another shape):
+Run the app again with either `ionic cap run android` or `ionic cap run ios`. Now press the `Get shape` button. You should now see this (or another shape):
 
 <p>
     <img src="readme-images/shape-approoved.png" width="256" title="Shape Approoved Screen">
 </p>
 
 This means that the app is obtaining a validly signed Approov token to present to the shapes endpoint.
+
+If the app does not present a valid token, the card shows the API's reason instead, for example `token_missing` with a hint on what to check, and the request ID to send to Approov support.
 
 > **NOTE:** Running the app on an Android emulator or iOS simulator will not provide valid Approov tokens. You will need to ensure it always passes on your the device (see below).
 
@@ -212,7 +226,7 @@ approov secstrings -addKey shapes_api_key_placeholder -predefinedValue yXClypapW
 
 > Note that this command requires an [admin role](https://approov.io/docs/latest/approov-usage-documentation/#account-access-roles).
 
-Run the app again and press the `Shape` button. You should now see this (or another shape):
+Run the app again and press the `Get shape` button. You should now see this (or another shape):
 
 <p>
     <img src="readme-images/shape.png" width="256" title="Shape Screen">
