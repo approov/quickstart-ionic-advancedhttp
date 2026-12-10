@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Shapes canvas colour, so the window matches the screen in light and dark -->
+    <color name="canvas">#FAF9F6</color>
+</resources>

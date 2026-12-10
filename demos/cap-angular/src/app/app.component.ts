@@ -1,5 +1,5 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
-import { startRequest, subscribe } from '../shapes/requests.js';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { mountScreen } from '../shapes/screen.js';
 
 // COMMENT THE LINE BELOW IF USING APPROOV
 import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http/ngx';
@@ -10,12 +10,9 @@ import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http/ngx';
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
-  styleUrls: ['app.component.scss'],
 })
-export class AppComponent implements OnInit, OnDestroy {
+export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private http: HTTP = new HTTP();
-  readonly imageBaseUrl = 'assets/';
-  readonly imageExtension = 'png';
   readonly host = 'https://shapes.approov.io';
 
   // CHANGE TO v3 FOR APPROOV WITH API PROTECTION; USE v1 FOR APPROOV WITH SECRETS PROTECTION
@@ -33,12 +30,9 @@ export class AppComponent implements OnInit, OnDestroy {
   // Sent on every request, so the Shapes API can count each quickstart
   readonly QUICKSTART_ID = 'quickstart-ionic-advancedhttp/cap-angular';
 
-  message = 'Tap Hello to Start...';
-  imageUrl = this.getImageUrl('approov');
-  isLoading = false;
-  private unsubscribe = () => {};
-
-  constructor(private changes: ChangeDetectorRef) {}
+  // The screen is drawn in src/shapes, inside this element
+  @ViewChild('shapesHost') shapesHost!: ElementRef<HTMLElement>;
+  private unmountScreen = () => {};
 
   ngOnInit(): void {
     // UNCOMMENT IF USING APPROOV
@@ -46,20 +40,21 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // UNCOMMENT IF USING APPROOV SECRETS PROTECTION
     //this.http.approovAddSubstitutionHeader("Api-Key", "");
+  }
 
-    this.unsubscribe = subscribe((state: any) => this.show(state));
+  ngAfterViewInit(): void {
+    // the screen calls sendRequest for each tap
+    this.unmountScreen = mountScreen(this.shapesHost.nativeElement, {
+      subtitle: 'Ionic Angular · Advanced HTTP',
+      helloUrl: this.HELLO_URL,
+      shapesUrl: this.SHAPE_URL,
+      send: this.sendRequest,
+      abort: this.abortRequest,
+    });
   }
 
   ngOnDestroy(): void {
-    this.unsubscribe();
-  }
-
-  onHelloClick() {
-    startRequest('hello', this.HELLO_URL, this.sendRequest, this.abortRequest);
-  }
-
-  onShapeClick() {
-    startRequest('shape', this.SHAPE_URL, this.sendRequest, this.abortRequest);
+    this.unmountScreen();
   }
 
   // Sends one GET request. done gets what the plugin passes to its success or
@@ -77,25 +72,5 @@ export class AppComponent implements OnInit, OnDestroy {
   // the API uses it to count the first step of the quickstart.
   requestHeaders(): { [name: string]: string } {
     return {'Api-Key': this.API_KEY, 'X-Approov-Quickstart': this.QUICKSTART_ID};
-  }
-
-  getImageUrl(name: string): string {
-    return `${this.imageBaseUrl}${name}.${this.imageExtension}`;
-  }
-
-  // Shows the request in flight or the last result
-  private show(state: any) {
-    this.isLoading = state.busy !== null;
-    const outcome = state.outcome;
-    if (state.busy) {
-      this.imageUrl = this.getImageUrl('approov');
-      this.message = 'Fetching Data.....';
-    } else if (outcome) {
-      const images: { [graphic: string]: string } = {hello: 'hello', rejected: 'confused', offline: 'confused', idle: 'approov'};
-      this.imageUrl = this.getImageUrl(images[outcome.graphic] || outcome.graphic);
-      this.message = [outcome.pill, outcome.code, outcome.title, outcome.body, outcome.hint]
-        .filter((part) => part).join(' · ');
-    }
-    this.changes.detectChanges();
   }
 }

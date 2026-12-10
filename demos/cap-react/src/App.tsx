@@ -1,17 +1,4 @@
-import {
-  IonApp,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonGrid,
-  IonRow,
-  IonCol,
-  IonImg,
-  IonSpinner,
-  IonButton,
-  IonHeader,
-  setupIonicReact,
-} from "@ionic/react";
+import { IonApp, setupIonicReact } from "@ionic/react";
 
 /* Core CSS required for Ionic components to work properly */
 import "@ionic/react/css/core.css";
@@ -31,7 +18,12 @@ import "@ionic/react/css/display.css";
 
 /* Theme variables */
 import "./theme/variables.css";
-import { Component } from "react";
+
+/* The Shapes screen */
+import "./shapes/tokens.css";
+import "./shapes/shapes.css";
+import { mountScreen } from "./shapes/screen.js";
+import { Component, createRef } from "react";
 
 // COMMENT WHEN USING APPROOV
 import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/http";
@@ -40,21 +32,12 @@ import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/http";
 //import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/approov-advanced-http";
 
 import React from "react";
-import { startRequest, subscribe } from "./shapes/requests.js";
-
-interface AppState {
-  message: string;
-  imageUrl: string;
-  isLoading: boolean;
-}
 
 setupIonicReact();
 
-export class App extends Component<any, AppState> {
+export class App extends Component<any> {
   private http = HTTP;
   readonly host = "https://shapes.approov.io";
-  readonly imageBaseUrl = "./assets/";
-  readonly imageExtension = "png";
 
   // CHANGE TO v3 FOR APPROOV WITH API PROTECTION; USE v1 FOR APPROOV WITH SECRETS PROTECTION
   readonly VERSION: string = 'v1'; 
@@ -79,30 +62,25 @@ export class App extends Component<any, AppState> {
 
     // UNCOMMENT IF USING APPROOV SECRETS PROTECTION
     //this.http.approovAddSubstitutionHeader("Api-Key", "");
-
-    this.state = {
-      message: "Tap Hello to Start...",
-      isLoading: false,
-      imageUrl: this.getImageUrl("approov"),
-    };
   }
 
-  private unsubscribe = () => {};
+  // The screen is drawn in src/shapes, inside this element
+  private shapesHost = createRef<HTMLDivElement>();
+  private unmountScreen = () => {};
 
   componentDidMount() {
-    this.unsubscribe = subscribe((state: any) => this.show(state));
+    // the screen calls sendRequest for each tap
+    this.unmountScreen = mountScreen(this.shapesHost.current, {
+      subtitle: "Ionic React · Advanced HTTP",
+      helloUrl: this.HELLO_URL,
+      shapesUrl: this.SHAPE_URL,
+      send: this.sendRequest,
+      abort: this.abortRequest,
+    });
   }
 
   componentWillUnmount() {
-    this.unsubscribe();
-  }
-
-  onHelloClick() {
-    startRequest("hello", this.HELLO_URL, this.sendRequest, this.abortRequest);
-  }
-
-  onShapeClick() {
-    startRequest("shape", this.SHAPE_URL, this.sendRequest, this.abortRequest);
+    this.unmountScreen();
   }
 
   // Sends one GET request. done gets what the plugin passes to its success or
@@ -122,64 +100,10 @@ export class App extends Component<any, AppState> {
     return { "Api-Key": this.API_KEY, "X-Approov-Quickstart": this.QUICKSTART_ID };
   }
 
-  getImageUrl(name: string): string {
-    return `${this.imageBaseUrl}${name}.${this.imageExtension}`;
-  }
-
-  // Shows the request in flight or the last result
-  private show(state: any) {
-    const outcome = state.outcome;
-    if (state.busy) {
-      this.setState({ isLoading: true, imageUrl: this.getImageUrl("approov"), message: "Fetching Data....." });
-    } else if (outcome) {
-      const images: { [graphic: string]: string } = { hello: "hello", rejected: "confused", offline: "confused", idle: "approov" };
-      this.setState({
-        isLoading: false,
-        imageUrl: this.getImageUrl(images[outcome.graphic] || outcome.graphic),
-        message: [outcome.pill, outcome.code, outcome.title, outcome.body, outcome.hint]
-          .filter((part) => part).join(" · "),
-      });
-    }
-  }
-
   render() {
     return (
       <IonApp>
-        <IonHeader>
-          <IonToolbar>
-            <IonTitle className="ion-text-center">Approov React</IonTitle>
-          </IonToolbar>
-        </IonHeader>
-
-        <IonContent>
-          <IonGrid className="ion-align-items-stretch">
-            <IonRow className="ion-justify-content-center ion-align-items-center container">
-              <div className="ion-text-center">
-                <img className="image" src={this.state.imageUrl} />
-                {this.state.isLoading && <IonSpinner name="crescent" />}
-                <p>{this.state.message}</p>
-              </div>
-            </IonRow>
-            <IonRow>
-              <IonCol>
-                <div className="button__container">
-                  <IonButton
-                    className="button__container--hello"
-                    onClick={this.onHelloClick.bind(this)}
-                  >
-                    Hello
-                  </IonButton>
-                  <IonButton
-                    className="button__container--shape"
-                    onClick={this.onShapeClick.bind(this)}
-                  >
-                    Shape
-                  </IonButton>
-                </div>
-              </IonCol>
-            </IonRow>
-          </IonGrid>
-        </IonContent>
+        <div className="sa-host" ref={this.shapesHost} />
       </IonApp>
     );
   }

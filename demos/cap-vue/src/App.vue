@@ -1,59 +1,13 @@
 <template>
   <ion-app>
-    <ion-header>
-      <ion-toolbar>
-        <ion-title class="ion-text-center">Approov Vue</ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content>
-      <ion-grid style="height: 100%">
-        <ion-row
-            class="ion-justify-content-center ion-align-items-center"
-            style="height: calc(100% - 80px); flex-direction: column"
-        >
-          <div class="ion-text-center">
-            <img :src="imageUrl">
-            <ion-spinner v-if="isLoading" name="crescent"></ion-spinner>
-            <p>{{ message }}</p>
-          </div>
-        </ion-row>
-        <ion-row>
-          <ion-col>
-            <div class="button__container">
-              <ion-button class="button__container--hello" @click="onHelloClick()">Hello</ion-button>
-              <ion-button class="button__container--shape" @click="onShapeClick()">Shape</ion-button>
-            </div>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-content>
+    <div class="sa-host" ref="shapesHost"></div>
   </ion-app>
 </template>
 
-<style scoped>
-.button__container {
-  margin: 0 50px;
-}
-
-.button__container--shape {
-  float: right;
-}
-</style>
-
 <script lang="ts">
-import {
-  IonApp,
-  IonCol,
-  IonContent,
-  IonGrid,
-  IonRow,
-  IonTitle,
-  IonToolbar,
-  IonHeader
-} from '@ionic/vue';
+import { IonApp } from '@ionic/vue';
 import {defineComponent} from 'vue';
-import { startRequest, subscribe } from './shapes/requests.js';
+import { mountScreen } from './shapes/screen.js';
 
 // COMMENT WHEN USING APPROOV
 import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http';
@@ -62,8 +16,6 @@ import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http';
 //import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/approov-advanced-http';
 
 const HOST = 'https://shapes.approov.io';
-const imageBaseUrl = './assets/';
-const imageExtension = 'png';
 
 // ChANGE TO v3 FOR APPROOV API PROTECTION; SHOULD BE v1 OTHERWISE
 const VERSION = 'v1' as string;
@@ -97,26 +49,12 @@ function abortRequest(requestId: string) {
   HTTP.abort(requestId).catch(() => undefined);
 }
 
-let unsubscribe: () => void = () => undefined;
+let unmountScreen: () => void = () => undefined;
 
 export default defineComponent({
   name: 'App',
   components: {
-    IonApp,
-    IonContent,
-    IonTitle,
-    IonToolbar,
-    IonGrid,
-    IonRow,
-    IonCol,
-    IonHeader
-  },
-  data() {
-    return {
-      imageUrl: this.getImageUrl('approov'),
-      message: 'Tap Hello to Start...',
-      isLoading: false,
-    };
+    IonApp
   },
 
   created() {
@@ -128,40 +66,19 @@ export default defineComponent({
   },
 
   mounted() {
-    unsubscribe = subscribe((state: any) => this.show(state));
+    // the screen is drawn in src/shapes, inside the shapesHost element. It
+    // calls sendRequest for each tap.
+    unmountScreen = mountScreen(this.$refs.shapesHost as HTMLElement, {
+      subtitle: 'Ionic Vue · Advanced HTTP',
+      helloUrl: HELLO_URL,
+      shapesUrl: SHAPE_URL,
+      send: sendRequest,
+      abort: abortRequest,
+    });
   },
 
   beforeUnmount() {
-    unsubscribe();
-  },
-
-  methods: {
-    onHelloClick() {
-      startRequest('hello', HELLO_URL, sendRequest, abortRequest);
-    },
-
-    onShapeClick() {
-      startRequest('shape', SHAPE_URL, sendRequest, abortRequest);
-    },
-
-    getImageUrl(name: string): string {
-      return `${imageBaseUrl}${name}.${imageExtension}`;
-    },
-
-    // Shows the request in flight or the last result
-    show(state: any) {
-      const outcome = state.outcome;
-      this.isLoading = state.busy !== null;
-      if (state.busy) {
-        this.imageUrl = this.getImageUrl('approov');
-        this.message = 'Fetching Data.....';
-      } else if (outcome) {
-        const images: { [graphic: string]: string } = {hello: 'hello', rejected: 'confused', offline: 'confused', idle: 'approov'};
-        this.imageUrl = this.getImageUrl(images[outcome.graphic] || outcome.graphic);
-        this.message = [outcome.pill, outcome.code, outcome.title, outcome.body, outcome.hint]
-          .filter((part) => part).join(' · ');
-      }
-    },
+    unmountScreen();
   },
 });
 </script>
