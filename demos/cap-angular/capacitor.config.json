@@ -1,7 +1,6 @@
 {
   "appId": "io.ionic.cap.ng",
   "appName": "Approov Angular",
-  "bundledWebRuntime": false,
   "npmClient": "npm",
   "webDir": "www",
   "plugins": {
