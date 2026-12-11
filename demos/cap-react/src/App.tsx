@@ -25,10 +25,10 @@ import "./shapes/shapes.css";
 import { mountScreen } from "./shapes/screen.js";
 import { Component, createRef } from "react";
 
-// COMMENT WHEN USING APPROOV
+// *** STEP 2: COMMENT OUT THE LINE BELOW ***
 import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/http";
 
-// UNCOMMENT WHEN USING APPROOV
+// *** STEP 2: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
 //import { HTTP, HTTPResponse } from "@awesome-cordova-plugins/approov-advanced-http";
 
 import React from "react";
@@ -39,17 +39,14 @@ export class App extends Component<any> {
   private http = HTTP;
   readonly host = "https://shapes.approov.io";
 
-  // CHANGE TO v3 FOR APPROOV WITH API PROTECTION; USE v1 FOR APPROOV WITH SECRETS PROTECTION
-  readonly VERSION: string = 'v1'; 
+  // STEP 7: change v1 to v3. STEP 8: change back to v1.
+  readonly VERSION: string = 'v1';
 
   readonly HELLO_URL = `${this.host}/hello`;
   readonly SHAPE_URL = `${this.host}/${this.VERSION}/shapes`;
 
-  // COMMENT IF USING APPOROV WITH SECRETS PROTECTION
+  // STEP 8: replace the API key with shapes_api_key_placeholder
   readonly API_KEY = `yXClypapWNHIifHUWmBIyPFAm`;
-
-  // UNCOMMENT IF USING APPOROV WITH SECRETS PROTECTION
-  //readonly API_KEY = `shapes_api_key_placeholder`;
 
   // Sent on every request, so the Shapes API can count each quickstart
   readonly QUICKSTART_ID = "quickstart-ionic-advancedhttp/cap-react";
@@ -57,10 +54,10 @@ export class App extends Component<any> {
   constructor(props: any) {
     super(props);
 
-    // UNCOMMENT IF USING APPROOV
+    // *** STEP 5: UNCOMMENT THE LINE BELOW AND ADD YOUR CONFIG STRING ***
     //this.http.approovInitialize("<enter-your-config-string-here>");
 
-    // UNCOMMENT IF USING APPROOV SECRETS PROTECTION
+    // *** STEP 8: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
     //this.http.approovAddSubstitutionHeader("Api-Key", "");
   }
 

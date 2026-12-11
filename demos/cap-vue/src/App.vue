@@ -9,25 +9,22 @@ import { IonApp } from '@ionic/vue';
 import {defineComponent} from 'vue';
 import { mountScreen } from './shapes/screen.js';
 
-// COMMENT WHEN USING APPROOV
+// *** STEP 2: COMMENT OUT THE LINE BELOW ***
 import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/http';
 
-// UNCOMMENT WHEN USING APPROOV
+// *** STEP 2: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
 //import { HTTP, HTTPResponse } from '@awesome-cordova-plugins/approov-advanced-http';
 
 const HOST = 'https://shapes.approov.io';
 
-// ChANGE TO v3 FOR APPROOV API PROTECTION; SHOULD BE v1 OTHERWISE
+// STEP 7: change v1 to v3. STEP 8: change back to v1.
 const VERSION = 'v1' as string;
 
 const HELLO_URL = `${HOST}/hello`;
 const SHAPE_URL = `${HOST}/${VERSION}/shapes`;
 
-// COMMENT IF USING APPOROV WITH SECRETS PROTECTION
+// STEP 8: replace the API key with shapes_api_key_placeholder
 const API_KEY = `yXClypapWNHIifHUWmBIyPFAm`;
-
-// UNCOMMENT IF USING APPOROV WITH SECRETS PROTECTION
-//const API_KEY = `shapes_api_key_placeholder`;
 
 // Sent on every request, so the Shapes API can count each quickstart
 const QUICKSTART_ID = 'quickstart-ionic-advancedhttp/cap-vue';
@@ -58,10 +55,10 @@ export default defineComponent({
   },
 
   created() {
-      // UNCOMMENT IF USING APPROOV
+      // *** STEP 5: UNCOMMENT THE LINE BELOW AND ADD YOUR CONFIG STRING ***
       //HTTP.approovInitialize("<enter-your-config-string-here>");
 
-      // UNCOMMENT IF USING APPROOV SECRETS PROTECTION
+      // *** STEP 8: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
       //HTTP.approovAddSubstitutionHeader("Api-Key", "");
   },
 
