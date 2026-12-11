@@ -1,0 +1,532 @@
+/* The Shapes screen, from components/bundle.css in the Shapes app spec. The
+   colours, spacing and sizes come from tokens.css. The same file is in each
+   demo (cap-angular, cap-react and cap-vue). */
+
+/* Text follows the user's text size. 1rem is 17px at the default size: iOS
+   sets it from Dynamic Type, and the Android WebView scales text itself. --u is
+   one token pixel of text. */
+html {
+    font-size: 17px;
+    --u: calc(1rem / 17);
+}
+
+@supports (font: -apple-system-body) {
+    html {
+        font: -apple-system-body;
+    }
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    font-family: var(--font-sans);
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+}
+
+/* The screen fills ion-app. Capacitor on Android sets --safe-area-inset-*,
+   and newer web views also report env(safe-area-inset-*). */
+.sa-host {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--canvas);
+    --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+    --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+    --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+    --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+
+/* One column, 480 wide at most on tablets, inside the safe area */
+.sa-screen {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(var(--inset-top) + var(--space-4)) var(--inset-right)
+        calc(var(--inset-bottom) + var(--space-5)) var(--inset-left);
+}
+
+/* Header */
+.sa-header {
+    flex: none;
+    padding: 0 var(--space-5);
+}
+
+.sa-title {
+    margin: 0;
+    font-size: calc(28 * var(--u));
+    line-height: calc(34 * var(--u));
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    color: var(--ink);
+}
+
+.sa-subtitle {
+    margin: var(--space-1) 0 0;
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+    color: var(--ink-muted);
+}
+
+/* Protection meter */
+.sa-prot {
+    margin-top: var(--space-4);
+}
+
+.sa-prot-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.sa-prot-label {
+    font-size: calc(13 * var(--u));
+    line-height: calc(18 * var(--u));
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sa-prot-path {
+    font: 400 calc(12 * var(--u)) / calc(16 * var(--u)) var(--font-mono);
+    color: var(--ink-faint);
+    white-space: nowrap;
+}
+
+.sa-prot-track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.sa-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 6px;
+    font-size: calc(13 * var(--u));
+    line-height: calc(16 * var(--u));
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sa-seg:first-child {
+    border-radius: var(--radius-full) 4px 4px var(--radius-full);
+}
+
+.sa-seg:last-child {
+    border-radius: 4px var(--radius-full) var(--radius-full) 4px;
+}
+
+.sa-seg:nth-child(2) {
+    border-radius: 4px;
+}
+
+.sa-seg-on {
+    background: var(--action-primary);
+    color: var(--on-action-primary);
+}
+
+.sa-seg-off {
+    background: var(--surface-sunken);
+    color: var(--ink-muted);
+    font-weight: 400;
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sa-seg svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sa-prot-note {
+    margin: var(--space-2) 0 0;
+    font-size: calc(13 * var(--u));
+    line-height: calc(18 * var(--u));
+    color: var(--ink-muted);
+}
+
+/* Stage: takes the free space. The graphic is 168 at most and 88 at least. */
+.sa-stage {
+    flex: 1 1 0;
+    min-height: calc(88px + var(--space-6) + var(--space-4));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-5) var(--space-4);
+    box-sizing: border-box;
+    container-type: size;
+    position: relative;
+    --caption-space: 0px;
+}
+
+.sa-stage-captioned {
+    min-height: calc(88px + var(--space-6) + var(--space-4) + var(--space-3) + 18 * var(--u));
+    --caption-space: calc(var(--space-3) + 18 * var(--u));
+}
+
+.sa-stage svg {
+    display: block;
+    flex: none;
+    width: 136px;
+    height: 136px;
+}
+
+@supports (width: 1cqh) {
+    .sa-stage svg {
+        width: clamp(88px, min(100cqw, 100cqh - var(--caption-space)), var(--size-stage));
+        height: clamp(88px, min(100cqw, 100cqh - var(--caption-space)), var(--size-stage));
+    }
+}
+
+.sa-stage-caption {
+    margin: 0;
+    font-size: calc(13 * var(--u));
+    line-height: calc(18 * var(--u));
+    color: var(--ink-muted);
+    text-align: center;
+}
+
+.sa-fill-circle {
+    fill: var(--shape-circle);
+}
+
+.sa-fill-square {
+    fill: var(--shape-square);
+}
+
+.sa-fill-triangle {
+    fill: var(--shape-triangle);
+    stroke: var(--shape-triangle);
+}
+
+.sa-fill-rectangle {
+    fill: var(--shape-rectangle);
+}
+
+.sa-outline {
+    fill: none;
+    stroke: var(--stage-outline);
+    stroke-width: 4;
+    stroke-dasharray: 12 10;
+}
+
+.sa-mark-ok {
+    fill: none;
+    stroke: var(--mark-ok);
+}
+
+.sa-mark-error {
+    stroke: var(--mark-error);
+}
+
+.sa-mark-network {
+    stroke: var(--mark-network);
+    fill: var(--mark-network);
+}
+
+/* A new shape grows in from 0.92 and fades in over 180 ms */
+.sa-enter {
+    animation: sa-enter 180ms ease-out;
+}
+
+@keyframes sa-enter {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+}
+
+/* Result card: scrolls when it is taller than the space left */
+.sa-card {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 var(--space-5);
+    padding: var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+}
+
+.sa-card[hidden] {
+    display: none;
+}
+
+.sa-card-in {
+    animation: sa-fade 120ms ease-out;
+}
+
+@keyframes sa-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.sa-card p,
+.sa-card .sa-code {
+    overflow-wrap: anywhere;
+}
+
+.sa-card-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.sa-pill {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 22px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    font: 600 calc(13 * var(--u)) / calc(16 * var(--u)) var(--font-mono);
+    color: var(--on-status);
+    white-space: nowrap;
+}
+
+.sa-pill-ok {
+    background: var(--status-ok);
+}
+
+.sa-pill-error {
+    background: var(--status-error);
+}
+
+.sa-pill-network {
+    background: var(--status-network);
+}
+
+.sa-code {
+    font: 400 calc(13 * var(--u)) / calc(18 * var(--u)) var(--font-mono);
+    color: var(--ink-faint);
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.sa-card-title {
+    margin: 0;
+    font-size: calc(17 * var(--u));
+    line-height: calc(22 * var(--u));
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sa-card-body {
+    margin: var(--space-2) 0 0;
+    font-size: calc(15 * var(--u));
+    line-height: calc(21 * var(--u));
+    color: var(--ink-muted);
+}
+
+.sa-hint {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+}
+
+.sa-hint-label {
+    margin: 0 0 var(--space-1);
+    font-size: calc(13 * var(--u));
+    line-height: calc(18 * var(--u));
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sa-hint-text {
+    margin: 0;
+    font-size: calc(15 * var(--u));
+    line-height: calc(21 * var(--u));
+    color: var(--ink-muted);
+}
+
+.sa-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+/* 36 wide on screen, with a 48 touch target */
+.sa-copy {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    border: 0;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.sa-copy::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+}
+
+.sa-copy svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Action bar, pinned to the bottom */
+.sa-actions {
+    flex: none;
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-5) 0;
+}
+
+.sa-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--size-button);
+    margin: 0;
+    border-radius: var(--radius-full);
+    font: 600 calc(17 * var(--u)) / calc(22 * var(--u)) var(--font-sans);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    padding: 0 var(--space-4);
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.sa-btn-secondary {
+    background: transparent;
+    color: var(--ink);
+    border: var(--size-stroke) solid var(--line-strong);
+}
+
+.sa-btn-primary {
+    background: var(--action-primary);
+    color: var(--on-action-primary);
+    border: var(--size-stroke) solid var(--action-primary);
+}
+
+.sa-btn:focus,
+.sa-copy:focus {
+    outline: none;
+}
+
+.sa-btn:focus-visible,
+.sa-copy:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.sa-btn:active,
+.sa-copy:active {
+    filter: brightness(0.9);
+    transform: scale(0.98);
+}
+
+/* The spinner in the tapped button turns once every 0.8 s */
+.sa-spinner {
+    flex: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: sa-spin 0.8s linear infinite;
+}
+
+@keyframes sa-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* "Request ID copied", at the foot of the stage, just above the card */
+.sa-toast {
+    position: absolute;
+    left: 50%;
+    bottom: var(--space-2);
+    transform: translateX(-50%);
+    max-width: calc(100% - 2 * var(--space-5));
+    box-sizing: border-box;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--action-primary);
+    color: var(--on-action-primary);
+    font-size: calc(15 * var(--u));
+    line-height: calc(21 * var(--u));
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+}
+
+.sa-toast-on {
+    opacity: 1;
+}
+
+/* Reduce motion: no scale and no spin */
+@media (prefers-reduced-motion: reduce) {
+    .sa-enter {
+        animation-name: sa-fade;
+    }
+
+    .sa-spinner {
+        animation: none;
+        border-right-color: currentColor;
+        opacity: 0.6;
+    }
+
+    .sa-btn:active,
+    .sa-copy:active {
+        transform: none;
+    }
+}

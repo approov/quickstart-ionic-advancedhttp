@@ -28,6 +28,22 @@ npm install @awesome-cordova-plugins/approov-advanced-http
 
 This installs the Approov capable plugin from [npm](https://www.npmjs.com/). The plugin provides exactly the same interface but with some additional methods to control the Approov integration. Thus there is no need to change the API requests in your app. If Approov is not initialized then these are performed as normal without attempting to add any Approov capabilities.
 
+Version 9 of `@awesome-cordova-plugins/approov-advanced-http` needs `@awesome-cordova-plugins/core` 9, which is an ES module package. Apps built with Create React App cannot load it: use `npm install @awesome-cordova-plugins/approov-advanced-http@8.1.0` there, with the matching 8.x wrappers for any other plugins.
+
+With Xcode 27, the plugin's iOS code needs two compiler flags because it includes `netinet6/in6.h` directly. Add them to the `post_install` step of your `ios/App/Podfile`, as the [demo apps](https://github.com/approov/quickstart-ionic-advancedhttp/blob/main/demos/cap-angular/ios/App/Podfile) do:
+
+```ruby
+post_install do |installer|
+  assertDeploymentTarget(installer)
+  installer.pods_project.targets.each do |target|
+    next unless target.name.start_with?('CordovaPlugins')
+    target.build_configurations.each do |config|
+      config.build_settings['OTHER_CFLAGS'] = '$(inherited) -Wno-error=private-header -D__KAME_NETINET_IN_H_INCLUDED_'
+    end
+  end
+end
+```
+
 Note that for Android the minimum SDK version you can use is 21 (Android 5.0). Please [read this](https://approov.io/docs/latest/approov-usage-documentation/#targeting-android-11-and-above) section of the reference documentation if targeting Android 11 (API level 30) or above.
 
 ## INITIALIZING THE APPROOV PLUGIN
@@ -46,7 +62,7 @@ You must initialize the plugin in the main app component as follows:
 
 ```Typescript
 export class AppComponent implements OnInit {
-  private http = HTTP;
+  private http: HTTP = new HTTP();
   ngOnInit(): void {
     this.http.approovInitialize("<enter-your-config-string-here>");
   }
@@ -64,7 +80,7 @@ import { HTTP } from '@awesome-cordova-plugins/approov-advanced-http';
 You must initialize the plugin in the main app component as follows:
 
 ```Typescript
-export class App extends Component<any, AppState> {
+export class App extends Component<any> {
   private http = HTTP;
   constructor(props: any) {
     super(props);

@@ -10,14 +10,14 @@
     "lint": "vue-cli-service lint"
   },
   "dependencies": {
-    "@awesome-cordova-plugins/http": "^5.44.0",
-    "@capacitor/android": "^3.4.3",
-    "@capacitor/app": "1.1.1",
-    "@capacitor/core": "^3.4.3",
-    "@capacitor/haptics": "1.1.4",
-    "@capacitor/ios": "3.4.3",
-    "@capacitor/keyboard": "1.2.2",
-    "@capacitor/status-bar": "1.0.8",
+    "@awesome-cordova-plugins/http": "^9.7.0",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/keyboard": "8.0.6",
+    "@capacitor/status-bar": "8.0.4",
     "@ionic/vue": "^6.0.0",
     "@ionic/vue-router": "^6.0.0",
     "cordova-plugin-advanced-http": "^3.3.1",
@@ -27,7 +27,7 @@
     "vue-router": "^4.0.12"
   },
   "devDependencies": {
-    "@capacitor/cli": "^3.4.3",
+    "@capacitor/cli": "8.6.3",
     "@types/jest": "^27.0.2",
     "@typescript-eslint/eslint-plugin": "^5.6.0",
     "@typescript-eslint/parser": "^5.6.0",

@@ -1,7 +1,6 @@
 {
   "appId": "io.ionic.cap.react",
-  "appName": "Approov React",
-  "bundledWebRuntime": false,
+  "appName": "Shapes",
   "npmClient": "npm",
   "webDir": "build",
   "plugins": {

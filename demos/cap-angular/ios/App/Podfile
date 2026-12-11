@@ -1,6 +1,6 @@
 require_relative '../../node_modules/@capacitor/ios/scripts/pods_helpers'
 
-platform :ios, '13.0'
+platform :ios, '15.0'
 use_frameworks!
 
 # workaround to avoid Xcode caching of Pods that requires
@@ -25,4 +25,13 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  # The advanced HTTP plugin includes netinet6/in6.h directly, which Xcode 27
+  # rejects. These flags let it build without changing the plugin. The Approov
+  # plugin builds in CordovaPluginsStatic, the standard one in CordovaPlugins.
+  installer.pods_project.targets.each do |target|
+    next unless target.name.start_with?('CordovaPlugins')
+    target.build_configurations.each do |config|
+      config.build_settings['OTHER_CFLAGS'] = '$(inherited) -Wno-error=private-header -D__KAME_NETINET_IN_H_INCLUDED_'
+    end
+  end
 end

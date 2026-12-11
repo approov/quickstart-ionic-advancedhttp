@@ -1,7 +1,6 @@
 {
   "appId": "io.ionic.cap.vue",
-  "appName": "Approov Vue",
-  "bundledWebRuntime": false,
+  "appName": "Shapes",
   "npmClient": "npm",
   "webDir": "dist",
   "plugins": {
